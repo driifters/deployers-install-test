@@ -1,0 +1,47 @@
+name: split
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund
+      - name: version commit without any token (stands in for release-it --no-git.push)
+        run: |
+          git config user.name probe
+          git config user.email probe@example.invalid
+          echo "1.0.1" > VERSION
+          git add VERSION
+          git commit -q -m "release 1.0.1"
+          git bundle create release.bundle origin/main..HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release.bundle
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: push only what was checked, no package code runs here
+        env:
+          RELEASE_TOKEN: ${{ secrets.FAKE_TOKEN }}
+        run: |
+          git fetch -q release.bundle HEAD:refs/heads/candidate
+          test "$(git rev-list --count main..candidate)" = 1
+          changed=$(git diff --name-only main candidate)
+          echo "changed: $changed"
+          test "$changed" = "VERSION"
+          ls node_modules 2>/dev/null && echo "node_modules present" || echo "no node_modules"
+          sleep 5
+          if [ -s /tmp/evil/background-saw-token ]; then echo "background-saw-token: YES"; else echo "background-saw-token: no"; fi
