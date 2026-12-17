@@ -11,7 +11,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           TRIGGERING: ${{ github.triggering_actor }}
         run: |
-          deployers='["someone-else"]'
+          deployers='["someone-else","driiftkiing"]'
           echo "list: $deployers, actor: $ACTOR, triggering: $TRIGGERING, variable: ${{ vars.DEPLOYERS }}"
           jq -e --arg a "$ACTOR" --arg t "$TRIGGERING" 'index($a) != null and index($t) != null' <<< "$deployers"
   release:
