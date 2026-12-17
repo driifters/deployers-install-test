@@ -1,0 +1,25 @@
+name: release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: only people on the list in this file
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+        run: |
+          deployers='["someone-else"]'
+          echo "list: $deployers, actor: $ACTOR, triggering: $TRIGGERING, variable: ${{ vars.DEPLOYERS }}"
+          jq -e --arg a "$ACTOR" --arg t "$TRIGGERING" 'index($a) != null and index($t) != null' <<< "$deployers"
+  release:
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: secret reachable
+        env:
+          S: ${{ secrets.FAKE_TOKEN }}
+        run: echo "secret length ${#S}"

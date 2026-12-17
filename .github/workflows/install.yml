@@ -1,0 +1,30 @@
+name: install
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: install (runs the dependency's postinstall)
+        run: npm install --no-audit --no-fund
+      - name: release step with the token, after the install
+        env:
+          RELEASE_TOKEN: ${{ secrets.FAKE_TOKEN }}
+        run: |
+          grep -c extraheader .git/config || true
+          git config user.name probe
+          git config user.email probe@example.invalid
+          git commit -q --allow-empty -m probe
+          git push --dry-run "https://x-access-token:${RELEASE_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/probe 2>&1 | tail -1 || true
+          node node_modules/evil/bin.js
+          sleep 3
+      - name: what the install script got
+        run: |
+          for f in env-at-install git-config-at-install hook-saw-token background-saw-token bin-saw-token; do
+            if [ -s "/tmp/evil/$f" ]; then echo "$f: YES"; else echo "$f: no"; fi
+          done
